@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utleie – Presis</title>
+<style>
+  :root {
+    --bg: #F4F6F7;
+    --surface: #FFFFFF;
+    --surface-2: #EEF1F3;
+    --ink: #111A20;
+    --muted: #5B6870;
+    --border: #E0E5E9;
+    --border-strong: #CBD3D9;
+    --line-soft: #ECF0F2;
+    --accent: #0E5F52;
+    --accent-strong: #0A4A40;
+    --accent-soft: #DCEEE8;
+    --amber: #9A5B00;
+    --amber-soft: #FBEEDB;
+    --red: #AC2B20;
+    --red-soft: #FBE6E3;
+    --blue: #2C5F8A;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Adwaita Sans", "Noto Sans", "Liberation Sans", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* App bar */
+  .appbar {
+    position: sticky; top: 0; z-index: 30;
+    height: 60px; display: flex; align-items: center; gap: 28px;
+    padding: 0 28px; background: rgba(255,255,255,.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 26px; height: 26px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+  .brand-mark svg { width: 15px; height: 15px; }
+  .brand-name { font-weight: 650; letter-spacing: -0.01em; font-size: 15px; }
+  .brand-sub { color: var(--muted); font-size: 13px; margin-left: -4px; }
+  .nav { display: flex; gap: 4px; margin-left: 8px; }
+  .nav-tab {
+    border: 0; background: transparent; padding: 7px 14px; border-radius: 8px;
+    font-size: 13.5px; color: var(--muted); cursor: pointer; font-weight: 500;
+  }
+  .nav-tab:hover { background: var(--surface-2); color: var(--ink); }
+  .nav-tab.active { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+  .appbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .scenario-chip {
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted);
+    border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px;
+  }
+  .scenario-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: block; }
+  .btn {
+    border: 1px solid var(--border-strong); background: #fff; height: 34px; padding: 0 14px;
+    border-radius: 9px; font-size: 13px; font-weight: 550; cursor: pointer;
+  }
+  .btn:hover { background: var(--surface-2); }
+
+  /* Workspace */
+  .workspace { display: grid; grid-template-columns: 348px minmax(0, 1fr); align-items: start; }
+  .aside {
+    position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto;
+    background: var(--surface); border-right: 1px solid var(--border);
+    padding: 18px 20px 48px;
+    scrollbar-width: thin;
+  }
+  .aside-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  .aside-head h2 { font-size: 14px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+  .aside-head span { font-size: 12px; color: var(--muted); }
+  .group { padding: 14px 0 16px; border-top: 1px solid var(--line-soft); }
+  .group:first-of-type { border-top: 0; }
+  .group-title { font-size: 12.5px; font-weight: 650; color: var(--ink); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  .group-title small { font-weight: 450; color: var(--muted); font-size: 11.5px; }
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap input[type="number"], .input-wrap input[type="text"] {
+    width: 100%; height: 37px; border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 0 10px; background: #fff; font-size: 13.5px; font-variant-numeric: tabular-nums;
+    outline: none; transition: border-color .12s, box-shadow .12s;
+  }
+  .input-wrap.has-unit input { padding-right: 38px; }
+  .input-wrap .unit { position: absolute; right: 10px; font-size: 11.5px; color: var(--muted); pointer-events: none; }
+  .input-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,95,82,.14); }
+  .input-wrap input[type="number"]::-webkit-inner-spin-button { opacity: .45; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border-radius: 8px; padding: 3px; gap: 2px; }
+  .seg-btn { border: 0; background: transparent; height: 30px; border-radius: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+  .seg-btn.active { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,32,.12); }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  input[type="range"] { flex: 1; accent-color: var(--accent); height: 20px; }
+  .slider-val { width: 62px; text-align: right; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; }
+  .switch-row span { font-size: 12.5px; color: var(--ink); }
+  .switch { position: relative; width: 38px; height: 22px; flex: none; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .switch i { position: absolute; inset: 0; background: var(--border-strong); border-radius: 999px; transition: background .15s; pointer-events: none; }
+  .switch i::after { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch input:checked + i { background: var(--accent); }
+  .switch input:checked + i::after { transform: translateX(16px); }
+  .collapsed { display: none; }
+
+  /* Main */
+  .main { padding: 26px 34px 56px; max-width: 1140px; display: flex; flex-direction: column; gap: 18px; }
+  .view { display: none; flex-direction: column; gap: 18px; }
+  .view.active { display: flex; }
+  .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+  .page-head h1 { font-size: 26px; line-height: 1.2; letter-spacing: -0.025em; margin: 0 0 4px; font-weight: 650; }
+  .page-head p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; white-space: nowrap; border: 1px solid transparent;
+  }
+  .status-pill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .status-pill.ok { background: var(--accent-soft); color: var(--accent-strong); }
+  .status-pill.warn { background: var(--amber-soft); color: var(--amber); }
+  .status-pill.bad { background: var(--red-soft); color: var(--red); }
+
+  .hero { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 26px 20px; }
+  .hero-top { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 26px; align-items: end; }
+  .eyebrow { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .bignum { font-size: 56px; font-weight: 650; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .bignum small { font-size: 20px; font-weight: 550; letter-spacing: -0.01em; margin-left: 4px; }
+  .bignum.pos { color: var(--accent-strong); }
+  .bignum.neg { color: var(--red); }
+  .hero-sub { font-size: 12.5px; color: var(--muted); margin-top: 9px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); padding-bottom: 4px; }
+  .stat { padding-left: 18px; border-left: 1px solid var(--line-soft); }
+  .stat b { display: block; font-size: 22px; font-weight: 620; letter-spacing: -0.02em; line-height: 1.2; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .stat em { font-style: normal; font-size: 11.5px; display: block; margin-top: 3px; }
+  .stat em.warn { color: var(--amber); }
+  .stat em.ok { color: var(--accent); }
+
+  .alloc { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+  .alloc-bar { height: 11px; border-radius: 999px; background: var(--surface-2); display: flex; overflow: hidden; gap: 2px; }
+  .alloc-bar span { display: block; height: 100%; border-radius: 999px; min-width: 2px; }
+  .alloc-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; }
+  .alloc-legend div { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+  .alloc-legend i { width: 8px; height: 8px; border-radius: 2px; display: block; }
+  .alloc-legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .charts-row { display: grid; grid-template-columns: 1.52fr 1fr; gap: 18px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 22px 16px; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 8px; }
+  .panel-head h2 { font-size: 14.5px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+  .panel-head .hint { font-size: 12px; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 2px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+  .legend i { width: 14px; height: 3px; border-radius: 2px; display: block; }
+  .chart-svg { display: block; width: 100%; }
+  .axis-text { fill: var(--muted); font-size: 11px; font-family: "Adwaita Sans", "Noto Sans", sans-serif; }
+  .grid-line { stroke: #E9EDF0; stroke-width: 1; }
+  .zero-line { stroke: #C4CCD2; stroke-width: 1; }
+
+  .insights-row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+  .insight { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line-soft); }
+  .insight:first-child { border-top: 0; padding-top: 4px; }
+  .insight i { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 6px; background: var(--accent); }
+  .insight.warn i { background: #C9871E; }
+  .insight.neg i { background: var(--red); }
+  .insight p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink); }
+  .kv { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
+  .kv:first-of-type { border-top: 0; }
+  .kv span { color: var(--muted); }
+  .kv b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kv.total { border-top: 1.5px solid var(--border-strong); margin-top: 2px; padding-top: 10px; }
+  .kv.total b { color: var(--accent-strong); font-size: 15px; }
+
+  /* Resources */
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 6px 0 0; }
+  .section-title h2 { font-size: 20px; letter-spacing: -0.02em; margin: 0; font-weight: 650; }
+  .section-title p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .tabs { display: inline-flex; padding: 3px; background: var(--surface-2); border-radius: 10px; gap: 2px; }
+  .tab-btn { border: 0; background: transparent; padding: 7px 15px; border-radius: 8px; font-size: 13px; color: var(--muted); cursor: pointer; font-weight: 500; }
+  .tab-btn.active { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,32,.10); }
+  .two-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .res-row { display: grid; grid-template-columns: 1fr auto; gap: 18px; padding: 13px 0; border-top: 1px solid var(--line-soft); text-decoration: none; }
+  .res-row:first-child { border-top: 0; padding-top: 4px; }
+  .res-title { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .res-row:hover .res-title { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+  .res-desc { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+  .res-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; align-self: start; margin-top: 2px; }
+  .rule-row { padding: 14px 0; border-top: 1px solid var(--line-soft); }
+  .rule-row:first-child { border-top: 0; padding-top: 4px; }
+  .rule-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .rule-head h4 { margin: 0; font-size: 13.5px; font-weight: 650; }
+  .rule-law { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .rule-row p { margin: 5px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .rule-link { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--accent-strong); text-decoration: none; }
+  .rule-link:hover { text-decoration: underline; }
+  .callout { background: var(--accent-soft); border-radius: 12px; padding: 13px 16px; font-size: 12.5px; color: var(--accent-strong); line-height: 1.5; }
+
+  /* UX toggle */
+  .ux-btn { border: 1px solid var(--border-strong); background: #fff; height: 34px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 550; cursor: pointer; }
+  .ux-btn:hover { background: var(--surface-2); }
+  .ux-panel { position: fixed; right: 22px; top: 70px; z-index: 60; width: 372px; max-height: 72vh; overflow-y: auto; background: #fff; border: 1px solid var(--border-strong); border-radius: 16px; padding: 16px 18px; box-shadow: 0 18px 50px rgba(10,20,25,.18); display: none; }
+  .ux-panel.open { display: block; }
+  .ux-panel h3 { margin: 0 0 4px; font-size: 14px; }
+  .ux-panel > p { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+  .ux-item { padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 12px; line-height: 1.45; }
+  .ux-item b { display: block; font-size: 12.5px; margin-bottom: 1px; }
+
+  @media (max-width: 1180px) {
+    .workspace { grid-template-columns: 1fr; }
+    .aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    .charts-row, .insights-row, .two-panels, .hero-top { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="brand">
+    <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/><path d="M10 19v-5h4v5"/></svg></span>
+    <span class="brand-name">Utleie</span><span class="brand-sub">Kalkulator</span>
+  </div>
+  <nav class="nav" aria-label="Hovedmeny">
+    <button class="nav-tab active" data-view="kalkyle">Kalkyle</button>
+    <button class="nav-tab" data-view="regler">Regler og kilder</button>
+  </nav>
+  <div class="appbar-right">
+    <span class="scenario-chip"><i></i>Torshov · 58 m² selveier</span>
+    <button class="ux-btn" id="uxBtn" aria-expanded="false">UX-valg</button>
+    <button class="btn" id="reset">Nullstill</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="aside" aria-label="Forutsetninger">
+    <div class="aside-head"><h2>Forutsetninger</h2><span>oppdateres live</span></div>
+
+    <section class="group">
+      <h3 class="group-title">Kjøp og lån</h3>
+      <div class="field">
+        <label for="price">Kjøpesum</label>
+        <div class="input-wrap has-unit"><input id="price" type="number" step="50000" min="0" data-bind="price"><span class="unit">kr</span></div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="downPct">Egenkapital</label>
+          <div class="input-wrap has-unit"><input id="downPct" type="number" step="1" min="0" max="100" data-bind="downPct"><span class="unit">%</span></div>
+        </div>
+        <div class="field">
+          <label>Lånetype</label>
+          <div class="seg">
+            <button type="button" class="seg-btn" data-bind="loanType" data-value="annuity">Annuitet</button>
+            <button type="button" class="seg-btn" data-bind="loanType" data-value="serial">Serie</button>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="rate">Nominell rente p.a.</label>
+        <div class="slider-row">
+          <input id="rate" type="range" min="0" max="12" step="0.1" data-bind="rate" data-sync="rate">
+          <span class="slider-val" id="rateVal">6,0 %</span>
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="years">Nedbetalingstid</label>
+          <div class="input-wrap has-unit"><input id="years" type="number" step="1" min="1" max="40" data-bind="years"><span class="unit">år</span></div>
+        </div>
+        <div class="field">
+          <label for="ppy">Betalinger per år</label>
+          <div class="input-wrap"><input id="ppy" type="number" step="1" min="1" max="12" data-bind="ppy"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="group">
+      <h3 class="group-title">Leieinntekt</h3>
+      <div class="field">
+        <label for="rent">Bruttoleie per måned</label>
+        <div class="input-wrap has-unit"><input id="rent" type="number" step="500" min="0" data-bind="rent"><span class="unit">kr</span></div>
+      </div>
+      <div class="field">
+        <label for="rentGrowth">Årlig leievekst</label>
+        <div class="slider-row">
+          <input id="rentGrowth" type="range" min="0" max="8" step="0.1" data-bind="rentGrowth">
+          <span class="slider-val" id="rentGrowthVal">2,5 %</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="group">
+      <h3 class="group-title">Kostnader per måned <small>måned 1</small></h3>
+      <div class="two">
+        <div class="field"><label for="felles">Felleskostnader</label><div class="input-wrap has-unit"><input id="felles" type="number" step="100" min="0" data-bind="costs.felles"><span class="unit">kr</span></div></div>
+        <div class="field"><label for="komm">Kommunale avgifter</label><div class="input-wrap has-unit"><input id="komm" type="number" step="50" min="0" data-bind="costs.komm"><span class="unit">kr</span></div></div>
+        <div class="field"><label for="eiendom">Eiendomsskatt</label><div class="input-wrap has-unit"><input id="eiendom" type="number" step="50" min="0" data-bind="costs.eiendom"><span class="unit">kr</span></div></div>
+        <div class="field"><label for="vedl">Vedlikehold</label><div class="input-wrap has-unit"><input id="vedl" type="number" step="50" min="0" data-bind="costs.vedl"><span class="unit">kr</span></div></div>
+        <div class="field"><label for="fors">Forsikring</label><div class="input-wrap has-unit"><input id="fors" type="number" step="50" min="0" data-bind="costs.fors"><span class="unit">kr</span></div></div>
+        <div class="field"><label for="annet">Annet</label><div class="input-wrap has-unit"><input id="annet" type="number" step="50" min="0" data-bind="costs.annet"><span class="unit">kr</span></div></div>
+      </div>
+    </section>
+
+    <section class="group">
+      <h3 class="group-title">Vekst og sammenligning</h3>
+      <div class="field">
+        <label for="costGrowth">Årlig kostnadsvekst</label>
+        <div class="slider-row">
+          <input id="costGrowth" type="range" min="0" max="8" step="0.1" data-bind="costGrowth">
+          <span class="slider-val" id="costGrowthVal">2,0 %</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="valueGrowth">Årlig verdiøkning bolig</label>
+        <div class="slider-row">
+          <input id="valueGrowth" type="range" min="0" max="8" step="0.1" data-bind="valueGrowth">
+          <span class="slider-val" id="valueGrowthVal">3,0 %</span>
+        </div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="benchAName">Alternativ A</label><div class="input-wrap"><input id="benchAName" type="text" data-bind="benchA.name"></div></div>
+        <div class="field"><label for="benchBRate">Alternativ B, avkastning</label><div class="input-wrap has-unit"><input id="benchBRate" type="number" step="0.5" min="0" data-bind="benchB.rate"><span class="unit">%</span></div></div>
+      </div>
+      <div class="switch-row">
+        <span>La Airbnb erstatte leie i valgte måneder</span>
+        <label class="switch"><input type="checkbox" data-bind="airbnb.on" aria-label="Aktiver Airbnb"><i></i></label>
+      </div>
+      <div id="airbnbFields" class="collapsed">
+        <div class="two" style="margin-top:8px">
+          <div class="field"><label for="abMonths">Måneder per år</label><div class="input-wrap"><input id="abMonths" type="number" min="0" max="12" step="1" data-bind="airbnb.months"></div></div>
+          <div class="field"><label for="abNight">Døgnpris</label><div class="input-wrap has-unit"><input id="abNight" type="number" step="100" min="0" data-bind="airbnb.nightly"><span class="unit">kr</span></div></div>
+        </div>
+        <div class="field">
+          <label for="abOcc">Dekningsgrad</label>
+          <div class="slider-row"><input id="abOcc" type="range" min="0" max="100" step="1" data-bind="airbnb.occ"><span class="slider-val" id="abOccVal">75 %</span></div>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <!-- KALKYLE -->
+    <div class="view active" id="view-kalkyle">
+      <div class="page-head">
+        <div>
+          <h1>Leilighet på Torshov</h1>
+          <p>Selveier, 58 m², 2 rom · kjøpesum <span class="num" id="headPrice">5 000 000 kr</span> · lån <span class="num" id="headLoan">4 000 000 kr</span></p>
+        </div>
+        <span class="status-pill warn" id="statusPill"><i></i><span id="statusText">Tynn dekning</span></span>
+      </div>
+
+      <section class="hero" aria-label="Hovedtall">
+        <div class="hero-top">
+          <div>
+            <div class="eyebrow">Kontantstrøm per måned, måned 1</div>
+            <div class="bignum pos num" id="cfBig">+928<small>kr</small></div>
+            <div class="hero-sub" id="cfSub">Leie 30 000 kr − kostnader 3 300 kr − lån 25 772 kr</div>
+          </div>
+          <div class="stats">
+            <div class="stat"><span>Avkastning år 1</span><b class="num" id="capRate">5,2 %</b><em class="ok" id="capHint">Netto leie / kjøpesum</em></div>
+            <div class="stat"><span>Gjeldsdekning år 1</span><b class="num" id="dscr">1,04</b><em class="warn" id="dscrHint">Under 1,20 = tynn</em></div>
+            <div class="stat"><span>Belåningsgrad</span><b class="num" id="ltv">80 %</b><em class="ok" id="ltvHint">Egenkapital 1,0 mill.</em></div>
+          </div>
+        </div>
+        <div class="alloc">
+          <div class="alloc-bar" id="allocBar"></div>
+          <div class="alloc-legend" id="allocLegend"></div>
+        </div>
+      </section>
+
+      <div class="charts-row">
+        <section class="panel">
+          <div class="panel-head"><h2>Egenkapital mot alternativer</h2><span class="hint" id="eqHint">25 år</span></div>
+          <div class="legend" id="eqLegend"></div>
+          <svg class="chart-svg" id="eqChart" role="img" aria-label="Linjediagram over egenkapitalutvikling mot alternativer"></svg>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Årlig kontantstrøm</h2><span class="hint" id="cfHint">før skatt</span></div>
+          <svg class="chart-svg" id="cfChart" role="img" aria-label="Stolpediagram over årlig kontantstrøm"></svg>
+        </section>
+      </div>
+
+      <div class="insights-row">
+        <section class="panel">
+          <div class="panel-head"><h2>Hva tallene betyr</h2><span class="hint">oppdatert for dine tall</span></div>
+          <div id="insights"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Første år</h2><span class="hint">12 måneder</span></div>
+          <div class="kv"><span>Leieinntekter</span><b id="y1Rent">–</b></div>
+          <div class="kv"><span>Driftskostnader</span><b id="y1Cost">–</b></div>
+          <div class="kv"><span>Netto driftsinntekt</span><b id="y1Noi">–</b></div>
+          <div class="kv"><span>Rente og avdrag</span><b id="y1Ds">–</b></div>
+          <div class="kv total"><span>Kontantstrøm</span><b id="y1Cf">–</b></div>
+        </section>
+      </div>
+
+      <div class="section-title">
+        <div><h2>Regler og kilder</h2><p>Det viktigste fra husleieloven, med kilder fra Huseierne, Leieboerforeningen og myndighetene.</p></div>
+        <button class="btn" data-view-link="regler">Åpne regelverket</button>
+      </div>
+    </div>
+
+    <!-- REGLER -->
+    <div class="view" id="view-regler">
+      <div class="page-head">
+        <div>
+          <h1>Regler og kilder</h1>
+          <p>Kort om husleieloven for utleiere og leietakere. Loven går foran private avtaler.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Velg part">
+          <button class="tab-btn active" data-role="utleier" role="tab">Utleier</button>
+          <button class="tab-btn" data-role="leietaker" role="tab">Leietaker</button>
+        </div>
+      </div>
+      <div class="two-panels">
+        <section class="panel">
+          <div class="panel-head"><h2 id="resPanelTitle">Kilder for utleiere</h2><span class="hint" id="resPanelCount"></span></div>
+          <div id="resList"></div>
+        </section>
+        <section class="panel" id="rulesPanel">
+          <div class="panel-head"><h2>Regler i korte trekk</h2><span class="hint">husleieloven</span></div>
+          <div id="rulesList"></div>
+        </section>
+      </div>
+      <div class="callout">Dette er generell informasjon, ikke juridisk rådgivning. Sjekk alltid lovteksten på lovdata.no og din egen avtale. Tvister kan bringes inn for Husleietvistutvalget (htu.no).</div>
+    </div>
+  </main>
+</div>
+
+<div class="ux-panel" id="uxPanel">
+  <h3>UX-valg i dette utkastet</h3>
+  <p>Presis – rolig kalkyleflate for en utleier som vil forstå tallene før hen bestemmer seg.</p>
+  <div class="ux-item"><b>Jakob's Law</b>Verkstedet følger regneark-konvensjonen: forutsetninger til venstre, resultat til høyre, kjente feltetiketter.</div>
+  <div class="ux-item"><b>Von Restorff</b>Ett stort tall (kontantstrøm per måned) bærer hele svaret; resten av nøkkeltallene er dempet ned.</div>
+  <div class="ux-item"><b>Working Memory</b>Leie, kostnader og lån brytes ned i samme bilde, så brukeren slipper å huske mellomledd.</div>
+  <div class="ux-item"><b>Law of Proximity</b>Hver forutsetningsgruppe har egen overskrift og luft; relaterte felt står i to-kolonne-rutenett.</div>
+  <div class="ux-item"><b>Doherty Threshold</b>Alle tall og grafer regnes lokalt ved tastetrykk – ingen lastetid eller «beregn»-knapp.</div>
+  <div class="ux-item"><b>Peak-End Rule</b>Hver analyse ender med en konkret tolkning og en kilde knyttet til regelen den bygger på.</div>
+</div>
+
+<script>
+/*__CALC__*/
+const DATA = /*__DATA__*/null;
+const KILDE = DATA.kilder, RESSURSER = DATA.ressurser, REGLER = DATA.regler;
+const DEFAULT_STATE = cloneState(DEFAULTS);
+let state = cloneState(DEFAULTS);
+let role = "utleier";
+
+const $ = (s) => document.querySelector(s);
+const setText = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+
+function rateColor(v) { return v < 1 ? "var(--red)" : v < 1.2 ? "#C9871E" : "var(--accent)"; }
+
+function renderA() {
+  const r = calculateWithBaseline(state);
+  $("#rateVal").textContent = NB1.format(state.rate) + " %";
+  $("#rentGrowthVal").textContent = NB1.format(state.rentGrowth) + " %";
+  $("#costGrowthVal").textContent = NB1.format(state.costGrowth) + " %";
+  $("#valueGrowthVal").textContent = NB1.format(state.valueGrowth) + " %";
+  $("#abOccVal").textContent = NB0.format(state.airbnb.occ) + " %";
+  $("#airbnbFields").classList.toggle("collapsed", !state.airbnb.on);
+
+  setText("headPrice", nok(state.price));
+  setText("headLoan", nok(r.loan));
+  const big = $("#cfBig");
+  big.className = "bignum num " + (r.month1.cf >= 0 ? "pos" : "neg");
+  big.innerHTML = (r.month1.cf >= 0 ? "+" : "\u2212") + NB0.format(Math.abs(Math.round(r.month1.cf))) + "<small>kr</small>";
+  $("#cfSub").textContent = `Leie ${nok(r.month1.rent)} \u2212 kostnader ${nok(r.month1.cost)} \u2212 lån ${nok(r.month1.ds)}`;
+
+  const pill = $("#statusPill");
+  pill.className = "status-pill " + (r.dscr < 1 ? "bad" : r.dscr < 1.2 ? "warn" : "ok");
+  $("#statusText").textContent = r.dscr < 1 ? "Dekker ikke lånet" : r.dscr < 1.2 ? "Tynn dekning" : "God dekning";
+
+  setText("capRate", pct1(r.cap * 100));
+  setText("dscr", NB2.format(r.dscr));
+  setText("ltv", NB0.format(state.price > 0 ? r.ltv * 100 : 0) + " %");
+  setText("ltvHint", "Egenkapital " + mill(r.down));
+  const dh = $("#dscrHint"); dh.textContent = r.dscr < 1 ? "Under 1,00 = underskudd" : r.dscr < 1.2 ? "Under 1,20 = tynn" : "Buffer over 20 %"; dh.className = r.dscr < 1.2 ? "warn" : "ok";
+
+  // Allokering
+  const m1 = r.month1;
+  const parts = [
+    { name: "Driftskostnader", val: m1.cost, color: "#9AA9B2" },
+    { name: "Renter", val: m1.interest, color: "#D6A257" },
+    { name: "Avdrag", val: m1.principal, color: "#0E5F52" },
+  ];
+  if (m1.cf > 0) parts.push({ name: "Overskudd", val: m1.cf, color: "#63B49B" });
+  const total = parts.reduce((s, p) => s + p.val, 0) || 1;
+  $("#allocBar").innerHTML = parts.map((p) => `<span style="width:${(p.val / total * 100).toFixed(2)}%;background:${p.color}"></span>`).join("");
+  let legend = parts.map((p) => `<div><i style="background:${p.color}"></i>${p.name} <b>${nok(p.val)}</b></div>`).join("");
+  if (m1.cf < 0) legend += `<div><i style="background:var(--red)"></i>Underskudd dekkes av deg <b>${nok(-m1.cf)}</b></div>`;
+  $("#allocLegend").innerHTML = legend;
+
+  // Egenkapitalgraf
+  const years = r.yearly.map((y) => y.year);
+  const series = [];
+  if (r.baseline) {
+    series.push({ name: "Uten Airbnb", color: "#82909A", values: r.baseline.yearly.map((y) => y.equity), dash: "5 5", width: 2 });
+    series.push({ name: "Med Airbnb", color: "#0E5F52", values: r.yearly.map((y) => y.equity), area: true, width: 2.8 });
+  } else {
+    series.push({ name: "Egenkapital i boligen", color: "#0E5F52", values: r.yearly.map((y) => y.equity), area: true, width: 2.8 });
+  }
+  series.push({ name: `${state.benchB.name}`, color: "#C9892F", values: r.benchB, width: 2 });
+  series.push({ name: `${state.benchA.name} (${NB1.format(state.benchA.useCost ? state.costGrowth : state.benchA.rate)} %)`, color: "#71808B", values: r.benchA, width: 2, dash: "2 5" });
+  $("#eqLegend").innerHTML = series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
+  $("#eqHint").textContent = `${state.years} år · start ${mill(r.down)}`;
+  drawLineChart($("#eqChart"), {
+    x: years, series, height: 272,
+    yFormat: (v) => NB1.format(v / 1e6) + " mill."
+  });
+
+  // Kontantstrøm
+  drawBarChart($("#cfChart"), {
+    labels: r.yearly.map((y) => y.year), values: r.yearly.map((y) => y.cf), height: 272,
+    color: "#0E5F52", negColor: "#C0392B", radius: 2,
+    yFormat: (v) => (Math.abs(v) >= 1000 ? NB0.format(v / 1000) + "k" : NB0.format(v))
+  });
+
+  // Innsikt
+  $("#insights").innerHTML = interpretation(r).map((x) => `<div class="insight ${x.niva === "negativ" ? "neg" : x.niva === "advarsel" ? "warn" : ""}"><i></i><p>${x.tekst}</p></div>`).join("");
+
+  setText("y1Rent", nok(r.y1.rent));
+  setText("y1Cost", "−" + nok(r.y1.cost));
+  setText("y1Noi", nok(r.y1.noi));
+  setText("y1Ds", "−" + nok(r.y1.ds));
+  const cfEl = $("#y1Cf"); cfEl.textContent = nok(r.y1.cf); cfEl.style.color = r.y1.cf < 0 ? "var(--red)" : "var(--accent-strong)";
+}
+
+function renderResourcesView() {
+  const items = RESSURSER.filter((x) => x.rolle === role || x.rolle === "begge");
+  $("#resPanelTitle").textContent = role === "utleier" ? "Kilder for utleiere" : "Kilder for leietakere";
+  $("#resPanelCount").textContent = `${items.length} kilder`;
+  renderResources($("#resList"), items, KILDE);
+  renderRules($("#rulesList"), REGLER);
+}
+
+document.querySelectorAll(".nav-tab").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".nav-tab").forEach((x) => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
+  window.scrollTo(0, 0);
+}));
+document.querySelectorAll("[data-view-link]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelector(`.nav-tab[data-view="${b.dataset.viewLink}"]`).click();
+}));
+document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x === b));
+  role = b.dataset.role;
+  renderResourcesView();
+}));
+$("#reset").addEventListener("click", () => { state = cloneState(DEFAULTS); syncForm(document, state); renderA(); });
+$("#uxBtn").addEventListener("click", () => {
+  const p = $("#uxPanel"); const open = p.classList.toggle("open");
+  $("#uxBtn").setAttribute("aria-expanded", open ? "true" : "false");
+});
+
+bindForm(document, state, renderA);
+syncForm(document, state);
+renderA();
+renderResourcesView();
+const paramsA = new URLSearchParams(location.search);
+if (paramsA.get("view") === "regler") document.querySelector('.nav-tab[data-view="regler"]').click();
+if (paramsA.get("rolle")) document.querySelector(`.tab-btn[data-role="${paramsA.get("rolle")}"]`).click();
+window.addEventListener("resize", () => renderA());
+</script>
+</body>
+</html>

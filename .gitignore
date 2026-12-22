@@ -3,6 +3,6 @@ __pycache__/
 *.pyc
 .venv/
 
-# Ignore local config and secrets
-.streamlit/
+# Ignore local secrets
+.streamlit/secrets.toml
 hash_pw.py
